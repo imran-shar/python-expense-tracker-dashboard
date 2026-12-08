@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Expense Dashboard — Day 20</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="wrap">
+    <h1>Expense Dashboard</h1>
+    <p class="sub">Track what you spend, by category and by month</p>
+
+    <section class="cards">
+      <div class="card">
+        <span class="label">Total spent</span>
+        <span class="value">{{ "%.2f"|format(summary.total) }}</span>
+      </div>
+      <div class="card">
+        <span class="label">Expenses</span>
+        <span class="value">{{ summary.count }}</span>
+      </div>
+      <div class="card">
+        <span class="label">Average</span>
+        <span class="value">{{ "%.2f"|format(summary.average) }}</span>
+      </div>
+    </section>
+
+    <form action="{{ url_for('add') }}" method="post" class="add-form">
+      <input type="date" name="date" value="{{ today }}" required>
+      <select name="category" required>
+        <option value="" disabled selected>Category</option>
+        {% for c in categories %}
+        <option value="{{ c }}">{{ c }}</option>
+        {% endfor %}
+      </select>
+      <input type="number" name="amount" placeholder="Amount" step="0.01" min="0.01" required>
+      <input type="text" name="note" placeholder="Note (optional)" maxlength="200">
+      <button type="submit">Add expense</button>
+    </form>
+
+    <form action="{{ url_for('dashboard') }}" method="get" class="filters">
+      <select name="category">
+        <option value="">All categories</option>
+        {% for c in categories %}
+        <option value="{{ c }}" {{ 'selected' if category == c else '' }}>{{ c }}</option>
+        {% endfor %}
+      </select>
+      <select name="month">
+        <option value="">All months</option>
+        {% for m in months %}
+        <option value="{{ m }}" {{ 'selected' if month == m else '' }}>{{ m }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit">Filter</button>
+      {% if category or month %}
+      <a href="{{ url_for('dashboard') }}" class="clear">Clear</a>
+      {% endif %}
+    </form>
+
+    {% if summary.by_category %}
+    <section class="chart">
+      <h2>Spending by category</h2>
+      {% for cat, value in summary.by_category.items() %}
+      <div class="bar-row">
+        <span class="bar-label">{{ cat }}</span>
+        <div class="bar-track">
+          <div class="bar-fill" style="width: {{ (value / max_category * 100)|round(1) }}%"></div>
+        </div>
+        <span class="bar-value">{{ "%.2f"|format(value) }}</span>
+      </div>
+      {% endfor %}
+    </section>
+    {% endif %}
+
+    {% if summary.by_month %}
+    <section>
+      <h2>Monthly totals</h2>
+      <table class="months">
+        <thead><tr><th>Month</th><th>Total</th></tr></thead>
+        <tbody>
+          {% for m, value in summary.by_month.items() %}
+          <tr><td>{{ m }}</td><td>{{ "%.2f"|format(value) }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+    {% endif %}
+
+    <section>
+      <h2>Expenses{% if category or month %} (filtered: {{ "%.2f"|format(shown_total) }}){% endif %}</h2>
+      {% if expenses %}
+      <ul class="expenses">
+        {% for e in expenses %}
+        <li>
+          <span class="date">{{ e.date }}</span>
+          <span class="cat">{{ e.category }}</span>
+          <span class="note">{{ e.note }}</span>
+          <span class="amount">{{ "%.2f"|format(e.amount) }}</span>
+          <form action="{{ url_for('delete', expense_id=e.id) }}" method="post">
+            <button type="submit" class="del" title="Delete">✕</button>
+          </form>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="empty">No expenses here yet — add one above.</p>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>
